@@ -1,30 +1,75 @@
-import React from 'react'
-import dayjs from 'dayjs'
+function JobCard({
+  title,
+  company,
+  type,
+  experience,
+  location,
+  skills = [],
+  job_link: jobLink,
+  postedOn,
+  ageInDays,
+  isSample
+}) {
+  const isStale = !isSample && typeof ageInDays === "number" && ageInDays > 30;
+  const postingDate = postedOn instanceof Date && !Number.isNaN(postedOn.getTime())
+    ? postedOn.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      })
+    : "Date not provided";
+  const safeJobLink = typeof jobLink === "string" && /^https?:\/\//i.test(jobLink)
+    ? jobLink
+    : null;
 
-function JobCard(props) {
-    const skills = ["JavaScript", "React", "Nodejs"];
-    const date1 = dayjs(Date.now());
-    const diffInDays = date1.diff(props.postedOn,'day');
   return (
-    <div className='mx-40 mb-4'>
-        <div className='flex justify-between items-center px-6 py-4 bg-zinc-200 rounded-md border border-black shadow-lg hover:border-blue-500 hover:translate-y-1 hover:scale-103'>
-            <div className='flex flex-col items-start gap-3'>
-              <h1 className='text-lg font-semibold'>{props.title} - {props.company}</h1>
-              <p>{props.type} &#x2022; {props.experience} &#x2022; {props.location}</p>
-              <div className='flex items-center gap-2'>
-                {props.skills.map((skill) => (
-                    <p key={skill}  className='text-gray-500 py-1 px-2 rounded-md border border-black'>{skill}</p>
-                ))}
-              </div>
-            </div>
-            <div className='flex items-center gap-4'>
-              <p className='text-gray-500'>Posted   {diffInDays > 1? `${diffInDays} days`: `${diffInDays} day`} ago
-              </p>
-              <a href={props.job_link}><button className='text-blue-500 border border-blue-500 px-10 py-2 rounded-md'>Apply</button></a>
-            </div>
+    <article className="job-card">
+      <div className="job-card-topline">
+        <span className="company-avatar" aria-hidden="true">
+          {(company || "J").trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="job-card-title">
+          <h3>{title || "Role details unavailable"}</h3>
+          <p>{company || "Company not listed"}</p>
         </div>
-    </div>
-  )
+        {isSample && <span className="listing-badge badge-sample">Sample</span>}
+        {isStale && <span className="listing-badge badge-stale">May be outdated</span>}
+      </div>
+
+      <div className="job-meta">
+        {type && <span>{type}</span>}
+        {experience && <span>{experience}</span>}
+        {location && <span>{location}</span>}
+      </div>
+
+      <div className="job-skills" aria-label="Job skills">
+        {skills.length > 0
+          ? skills.map((skill) => (
+              <span className="skill-tag" key={skill}>{skill}</span>
+            ))
+          : <span className="muted-copy">Skills not listed</span>}
+      </div>
+
+      <div className="job-card-footer">
+        <span className="posting-date">
+          {isSample ? "Demo listing · not a verified vacancy" : `Posted ${postingDate}`}
+        </span>
+        {safeJobLink ? (
+          <a
+            className="button button-outline"
+            href={safeJobLink}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`View ${title || "job"} at ${company || "employer"}`}
+          >
+            View role <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <span className="muted-copy">Application link unavailable</span>
+        )}
+      </div>
+    </article>
+  );
 }
 
-export default JobCard
+export default JobCard;

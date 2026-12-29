@@ -1,11 +1,38 @@
-import React from 'react'
-
-function Navbar() {
+function Navbar({ theme, onToggleTheme }) {
   return (
-    <div className='h-20 flex items-center w-full text-white'>
-        <div className='text-3xl pl-20 font-bold'>Joboard.</div>
-    </div>
-  )
+    <header className="site-header">
+      <nav className="navigation content-width" aria-label="Main navigation">
+        <a className="brand" href="#home" aria-label="Career Compass home">
+          <span className="brand-mark" aria-hidden="true">C</span>
+          <span className="brand-copy">
+            <strong>Career Compass</strong>
+            <small>AI Powered Job Recommendation System</small>
+          </span>
+        </a>
+
+        <div className="navigation-links">
+          <a href="#analysis">Skill analysis</a>
+          <a href="#jobs">Job listings</a>
+          <a
+            href="https://github.com/sarthak246-code/online-job-portal"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+          <button
+            className="theme-toggle"
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          >
+            <span aria-hidden="true">{theme === "light" ? "◐" : "☼"}</span>
+            {theme === "light" ? "Dark mode" : "Light mode"}
+          </button>
+        </div>
+      </nav>
+    </header>
+  );
 }
 
-export default Navbar
+export default Navbar;

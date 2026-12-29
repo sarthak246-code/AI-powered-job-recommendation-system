@@ -1,6 +1,7 @@
 export default [
     {
         id: 1,
+        isSample: true,
         postedOn: '2026-9-28',
         title: 'iOS Developer',
         company: 'Apple',
@@ -12,6 +13,7 @@ export default [
     },
     {
         id: 2,
+        isSample: true,
         postedOn: '2026-9-24',
         title: 'Frontend Developer',
         type: 'Full Time',
@@ -23,6 +25,7 @@ export default [
     },
     {
         id: 3,
+        isSample: true,
         postedOn: '2026-9-20',
         title: 'Android Developer',
         type: 'Part Time',
@@ -34,6 +37,7 @@ export default [
     },
     {
         id: 4,
+        isSample: true,
         postedOn: '2026-9-22',
         title: 'Developer Advocate',
         type: 'Contract',
