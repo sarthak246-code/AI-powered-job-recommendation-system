@@ -1,10 +1,10 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
 const { GoogleGenAI } = require("@google/genai");
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-});
-async function generateWithRetry(prompt) {
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
+
+async function generateWithRetry(ai, prompt) {
   let lastError;
 
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -38,7 +38,7 @@ async function generateWithRetry(prompt) {
   throw lastError;
 }
 exports.getJobRecommendations = onRequest(
-  { maxInstances: 2, cors: true },
+  { maxInstances: 2, cors: true, secrets: [geminiApiKey] },
   async (req, res) => {
     if (req.method !== "POST") {
       return res.status(405).json({
@@ -51,6 +51,8 @@ exports.getJobRecommendations = onRequest(
 
       if (
         !Array.isArray(skills) ||
+        !skills.every((skill) => typeof skill === "string") ||
+        typeof jobRole !== "string" ||
         typeof jobDescription !== "string" ||
         skills.length === 0 ||
         !jobDescription.trim()
@@ -63,8 +65,11 @@ exports.getJobRecommendations = onRequest(
       const prompt = `
   You are a career assistant for a job portal.
 
+  Target role:
+  ${jobRole.slice(0, 200)}
+
   Candidate skills:
-  ${skills.slice(0, 30).join(", ")}
+  ${skills.slice(0, 30).map((skill) => skill.slice(0, 100)).join(", ")}
 
   Job description:
   ${jobDescription.slice(0, 5000)}
@@ -77,29 +82,42 @@ exports.getJobRecommendations = onRequest(
 Give a clear, beginner-friendly answer.
 `;
 
-      const response = await generateWithRetry(prompt);
+      const apiKey = geminiApiKey.value();
+      if (!apiKey) {
+        throw new Error("GEMINI_API_KEY secret is not configured.");
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await generateWithRetry(ai, prompt);
+
+      if (!response.text?.trim()) {
+        throw new Error("Gemini returned an empty recommendation.");
+      }
 
       return res.status(200).json({
         recommendation: response.text,
       });
     } catch (error) {
-  console.error("Recommendation error:", error);
+      console.error("Recommendation error:", error);
 
-  const errorMessage = String(error?.message || "");
+      const errorMessage = String(error?.message || "");
 
-  if (
-    errorMessage.includes("503") ||
-    errorMessage.includes("UNAVAILABLE")
-  ) {
-    return res.status(503).json({
-      error:
-        "Gemini AI is temporarily busy. Please wait a little and try again.",
-    });
-  }
+      if (
+        errorMessage.includes("503") ||
+        errorMessage.includes("UNAVAILABLE") ||
+        errorMessage.includes("429") ||
+        errorMessage.includes("RESOURCE_EXHAUSTED")
+      ) {
+        return res.status(503).json({
+          error:
+            "Gemini is temporarily unavailable or the request quota was reached. Please try again later.",
+        });
+      }
 
-  return res.status(500).json({
-    error: "AI recommendation generate nahi hui. Please check emulator logs.",
-  });
-}
+      return res.status(500).json({
+        error:
+          "Gemini recommendation failed. Check the function logs and verify the configured Gemini secret.",
+      });
+    }
   }
 );

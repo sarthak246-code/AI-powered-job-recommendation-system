@@ -1,58 +1,76 @@
-import React, { useState } from 'react';
+function SearchBar({ filters, onFiltersChange, onReset }) {
+  function updateFilter(event) {
+    const { name, value } = event.target;
+    onFiltersChange((currentFilters) => ({
+      ...currentFilters,
+      [name]: value
+    }));
+  }
 
-function SearchBar(props) {
-    const [jobCriteria, setJobCriteria,] = useState({
-        title: "",
-        location: "",
-        experience: "",
-        type: ""
-    });
-    const handleChange = (e) => {
-         setJobCriteria((prevState)=>({
-            ...prevState,
-            [e.target.name]: e.target.value
-        }));
-    };
-    console.log(jobCriteria);
-
-     const search = async () => {
-        try {
-            await props.fetchJobsCustom(jobCriteria);
-        } catch (error) {
-            console.error("Job search failed:", error);
-        }
-    };
   return (
-    <div className='flex gap-4 my-10 justify-center px-10'>
-        <select onChange={handleChange} name="title" value= {jobCriteria.title}className='w-64 py-3 pl-4 bg-zinc-200 font-semibold rounded-md'>
-            <option value="" disabled hidden selected>Job Role</option>
-            <option value="iOS Developer">iOS Developer</option>
-            <option value="Frontend Developer">Frontend Developer</option>
-            <option value="Backend Developer">Backend Developer</option>
-            <option value="Android Developer">Android Developer</option>
-            <option value="Developer Advocate">Developer Advocate</option>
+    <form
+      className="job-search"
+      role="search"
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <label className="search-field search-query-field">
+        <span>Search jobs</span>
+        <span className="input-with-icon">
+          <span aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            name="query"
+            value={filters.query}
+            onChange={updateFilter}
+            placeholder="Role, company, or skill"
+          />
+        </span>
+      </label>
+
+      <label className="search-field">
+        <span>Job type</span>
+        <select name="type" value={filters.type} onChange={updateFilter}>
+          <option value="">All job types</option>
+          <option value="Full Time">Full time</option>
+          <option value="Part Time">Part time</option>
+          <option value="Contract">Contract</option>
+          <option value="Internship">Internship</option>
         </select>
-        <select onChange={handleChange} name="type" value={jobCriteria.type} className='w-64 py-3 pl-4 bg-zinc-200 font-semibold rounded-md'>
-            <option value="" disabled hidden selected>Job Type</option>
-            <option value="Full Time">Full Time</option>
-            <option value="Part Time">Part Time</option>
-            <option value="Contract">Contract</option>
+      </label>
+
+      <label className="search-field">
+        <span>Location</span>
+        <select name="location" value={filters.location} onChange={updateFilter}>
+          <option value="">All locations</option>
+          <option value="Remote">Remote</option>
+          <option value="In-Office">In-office</option>
+          <option value="Hybrid">Hybrid</option>
         </select>
-        <select onChange={handleChange} name="location" value={jobCriteria.location} className='w-64 py-3 pl-4 bg-zinc-200 font-semibold rounded-md'>
-            <option value="" disabled hidden selected>Location</option>
-            <option value="Remote">Remote</option>
-            <option value="In-Office">In-Office</option>
-            <option value="Hybrid">Hybrid</option>
+      </label>
+
+      <label className="search-field">
+        <span>Experience</span>
+        <select
+          name="experience"
+          value={filters.experience}
+          onChange={updateFilter}
+        >
+          <option value="">Any experience</option>
+          <option value="Fresher">Fresher</option>
+          <option value="Junior Level">Junior level</option>
+          <option value="Mid Level">Mid level</option>
+          <option value="Senior Level">Senior level</option>
         </select>
-        <select onChange={handleChange} name="experience" value={jobCriteria.experience} className='w-64 py-3 pl-4 bg-zinc-200 font-semibold rounded-md'>
-            <option value="" disabled hidden selected>Experience</option>
-            <option value="Fresher">Fresher</option>
-            <option value="Junior Level">Junior Level</option>
-            <option value="Mid Level">Mid Level</option>
-            <option value="Senior Level">Senior Level</option>
-        </select>
-        <button onClick={search} className='w-64 bg-blue-500 text-white font-bold py-3 rounded-md'>Search</button>
-    </div>
+      </label>
+
+      <button
+        className="button button-quiet search-reset"
+        type="button"
+        onClick={onReset}
+      >
+        Clear filters
+      </button>
+    </form>
   );
 }
 
