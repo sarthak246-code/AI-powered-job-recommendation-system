@@ -144,7 +144,7 @@ online-job-portal/
 | `.firebaserc` | Current Firebase project alias. |
 | `functions/index.js` | HTTP Cloud Function, request validation, Secret Manager binding, Gemini request/retry aur HTTP error responses. |
 | `functions/package.json` | Function runtime, `firebase-functions` aur Google GenAI SDK dependencies/scripts. |
-| `vite.config.js` | React plugin aur GitHub Pages repository base path `/online-job-portal/`. |
+| `vite.config.js` | React plugin aur intended GitHub Pages repository base path `/AI-powered-job-recommendation-system/`. |
 | `tailwind.config.js` / `postcss.config.js` | Tailwind content scanning aur CSS processing configuration. |
 | `eslint.config.js` | Shared frontend lint rules aur Functions ke Node.js globals. |
 | `.github/workflows/deploy.yml` | `main` branch/workflow dispatch par build, artifact upload aur GitHub Pages deploy steps. |
@@ -180,7 +180,7 @@ Frontend ka request body: `skills`, `jobRole`, `jobDescription`. Frontend URL:
 - Production build: project ke `us-central1` deployed Firebase Function URL.
 - Optional override: non-secret `VITE_RECOMMENDATIONS_URL`.
 
-`functions/index.js` request validate karta hai, `GEMINI_API_KEY` ko Firebase `defineSecret` se read karta hai, aur `@google/genai` ke through `gemini-3.8-flash` call karta hai. Official model list is ID ko stable model ke roop mein list karti hai: [Google AI model list](https://aistudio.google.com/docs/models). Retry sirf temporary unavailability/quota errors par hota hai.
+`functions/index.js` request validate karta hai, `GEMINI_API_KEY` ko Firebase `defineSecret` se read karta hai, aur `@google/genai` ke through configured model ID `gemini-3.8-flash` call karta hai. Is session mein live Gemini response/model availability verify nahi hui. Retry temporary unavailability/quota errors par hota hai.
 
 **Key safety:** browser bundle mein Gemini key nahi honi chahiye. Local emulator ke liye key ko ignored `functions/.secret.local` mein configure karein; deployed Function ke liye Firebase Secret Manager use karein. Pehle `functions/.env` use kiya ho toh us secret ko locally emulator ke supported secret file mein configure karein; source control mein copy na karein. API key value, `.env`, `.secret.local` contents kabhi commit/share na karein.
 
@@ -272,14 +272,17 @@ Debug order: browser Network tab mein request URL/status dekhein; local run mein
 
 ## 15. Testing aur current verification notes
 
-- `npm run build`: successful; Vite ne large JavaScript chunk (>500 kB uncompressed) warning di. Browser use ke liye gzip output lagbhag 218 kB tha. Is warning ko future code-splitting work se kam kiya ja sakta hai.
-- `npm run lint`: current frontend + Function source par pass.
+- `npm run lint`: pass.
 - `npm --prefix functions run lint`: pass.
-- Local browser: initial Firestore request ne chaar job records render kiye.
-- Skill test: `HTML, CSS, JS, React JS, Git, Responsive Web Design, REST APIs` ne 7/7 (100%) match diya.
-- Local recommendation request: Functions emulator endpoint `ERR_CONNECTION_REFUSED` de raha tha; fallback text dikhaya gaya.
-- Browser UI: Facebook text filter ne ek role chuna, clear filters ne chaar roles restore kiye, reset analysis ne default 57% restore kiya.
-- Public GitHub Pages deployment aur successful Gemini API response is task mein test nahi hue.
+- `npm run build`: pass. Vite ne Firebase SDK ke `index.esm` chunk (606.89 kB minified) ke liye >500 kB warning di; build fail nahi hua.
+- Development aur production preview dono par page title, hero, career analysis, roadmap, filters aur job cards render hue.
+- Default Frontend Developer analysis: 4/7 required skills = 57%.
+- Alias check: `HTML, CSS, JS, React JS, Git, Responsive Web Design, REST APIs` = 7/7 (100%).
+- Job search check: `Facebook` se ek listing; Clear filters ke baad chaar listings.
+- Gemini emulator check: local Functions emulator nahi chal raha tha; request ne `ERR_CONNECTION_REFUSED` diya. UI ne Demo Mode aur local rule-based text dikhaya. Live Gemini response test nahi hua.
+- Firestore failure check: browser test mein Firestore requests abort kiye; visible error notice ke saath chaar Sample listings render hui.
+- Responsive check: production preview mein desktop (1280 CSS px) aur narrow mobile viewport (260 CSS px; browser screen 390 px at DPR 1.5) par document width viewport se zyada nahi thi.
+- GitHub Pages public deployment verify nahi hua. Current `origin` abhi `sarthak246-code/online-job-portal` hai; intended repository ka `main` local `HEAD` ke direct child commit par hai. Remote change/push/deploy nahi kiya gaya.
 - Package manifests mein automated test script nahi hai; browser checks manual the.
 
 ## 16. Twenty project-based interview questions

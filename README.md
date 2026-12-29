@@ -92,7 +92,7 @@ firebase functions:secrets:set GEMINI_API_KEY
 firebase deploy --only functions:getJobRecommendations
 ```
 
-The code binds `GEMINI_API_KEY` as a Cloud Functions secret. The model in use is `gemini-3.8-flash`; confirm model availability and project quota in Google AI Studio before relying on live AI. Never paste the key into a source file or share it in a public log.
+The code binds `GEMINI_API_KEY` as a Cloud Functions secret. The configured model ID is `gemini-3.8-flash`; live Gemini success and model availability were not verified in this session. Confirm model access and project quota before relying on live AI. Never paste the key into a source file or share it in a public log.
 
 ## Build and checks
 
@@ -106,6 +106,6 @@ The current package manifests do not define an automated test script. Validate F
 
 ## Deployment
 
-The repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml`. It builds the Vite app and deploys `dist/` to GitHub Pages when the configured branch is updated. `vite.config.js` sets the repository subpath `/online-job-portal/`.
+The repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml`. It builds the Vite app and deploys the complete `dist/` folder to GitHub Pages when the configured branch is updated. `vite.config.js` sets the intended repository subpath `/AI-powered-job-recommendation-system/`. The local Git remote still points to `sarthak246-code/online-job-portal`; it has not been changed. The intended repository's `main` is one commit ahead of local `HEAD` and descends directly from it. Aligning the remote and publishing changes still needs your approval.
 
 GitHub Pages is suitable for the static frontend and matches the repository’s existing workflow. It does not host the Firebase Function: live Gemini requires that function to be deployed separately with its secret configured. Vercel is another frontend hosting option but does not remove that requirement. No public deployment has been verified, so add a live URL only after checking the deployed site.

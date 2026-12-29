@@ -62,6 +62,52 @@ export const roleData = {
     ]
   },
 
+  "iOS Developer": {
+    skills: ["Swift", "SwiftUI", "Xcode", "REST API", "Git", "Debugging"],
+    description:
+      "We are looking for an iOS Developer familiar with Swift, SwiftUI, Xcode, REST API integration, Git, and debugging.",
+    roadmap: [
+      "Learn Swift programming fundamentals.",
+      "Practise SwiftUI layouts and components.",
+      "Build an iOS application in Xcode.",
+      "Learn API integration and error handling.",
+      "Test and improve the application."
+    ]
+  },
+
+  "Developer Advocate": {
+    skills: [
+      "JavaScript",
+      "Python",
+      "REST API",
+      "Git",
+      "Technical Writing",
+      "Communication"
+    ],
+    description:
+      "We are looking for a Developer Advocate who can explain developer tools, create technical tutorials, demonstrate APIs, write documentation, and communicate with developer communities.",
+    roadmap: [
+      "Strengthen programming fundamentals.",
+      "Practise using and explaining REST APIs.",
+      "Write technical tutorials and documentation.",
+      "Build sample projects and demos.",
+      "Practise technical presentations and communication."
+    ]
+  },
+
+  "Android Developer": {
+    skills: ["Java", "Kotlin", "Android Studio", "REST API", "Git", "SQLite"],
+    description:
+      "We are looking for an Android Developer with knowledge of Java or Kotlin, Android Studio, REST API integration, local databases, and Git.",
+    roadmap: [
+      "Learn Java or Kotlin fundamentals.",
+      "Understand Android Studio and application structure.",
+      "Build Android layouts and navigation.",
+      "Practise REST API and database integration.",
+      "Build and test an Android application."
+    ]
+  },
+
   "Java Developer": {
     skills: [
       "Java",
@@ -130,21 +176,45 @@ export function analyzeSkills(userSkills, jobRole) {
     return null;
   }
 
-  const normalize = (skill) => skill.trim().toLowerCase();
+  const aliases = {
+    js: "javascript",
+    "react js": "react",
+    reactjs: "react",
+    "node js": "nodejs",
+    "express js": "express",
+    "restful api": "rest api",
+    "rest apis": "rest api",
+    "structured query language": "sql",
+    "cascading style sheets": "css",
+    "hypertext markup language": "html",
+    "communication skills": "communication",
+    "technical communication": "communication",
+    "responsive web design": "responsive design",
+    "data visualisation": "data visualization",
+    "object oriented programming": "oop"
+  };
+  const normalize = (skill) => {
+    const normalized = skill
+      .toLowerCase()
+      .trim()
+      .replace(/[.]/g, "")
+      .replace(/\s+/g, " ");
 
-  const enteredSkills = userSkills
-    .split(",")
-    .map(normalize)
-    .filter(Boolean);
+    return aliases[normalized] || normalized;
+  };
+
+  const enteredSkills = new Set(
+    userSkills.split(",").map(normalize).filter(Boolean)
+  );
 
   const requiredSkills = role.skills;
 
   const matchedSkills = requiredSkills.filter((required) =>
-    enteredSkills.includes(normalize(required))
+    enteredSkills.has(normalize(required))
   );
 
   const missingSkills = requiredSkills.filter(
-    (required) => !enteredSkills.includes(normalize(required))
+    (required) => !enteredSkills.has(normalize(required))
   );
 
   const matchPercentage = Math.round(

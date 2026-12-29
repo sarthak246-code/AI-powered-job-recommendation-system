@@ -1,599 +1,377 @@
+import { useState } from "react";
+import { analyzeSkills, roleData } from "./roleData";
+import { firebaseConfig } from "./firebase.config";
 
-import React, { useState } from "react";
+const initialRole = "Frontend Developer";
+const initialSkills = "HTML, CSS, JavaScript, React";
 
-// Job roles, required skills, descriptions and roadmaps
-const roleData = {
-  "Frontend Developer": {
-    skills: [
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "React",
-      "Git",
-      "Responsive Design",
-      "REST API",
-    ],
-    description:
-      "We are looking for a Frontend Developer with knowledge of HTML, CSS, JavaScript, React, responsive web design, REST APIs, and Git. The candidate should be able to build responsive user interfaces and reusable components.",
-    roadmap: [
-      "Revise HTML, CSS and JavaScript fundamentals.",
-      "Learn React components, props, state and hooks.",
-      "Practise REST API integration.",
-      "Learn Git and GitHub.",
-      "Build and deploy a responsive React project.",
-    ],
-  },
+function getRecommendationEndpoint() {
+  const configuredEndpoint = import.meta.env.VITE_RECOMMENDATIONS_URL?.trim();
+  if (configuredEndpoint) return configuredEndpoint;
 
-  "iOS Developer": {
-    skills: [
-      "Swift",
-      "SwiftUI",
-      "Xcode",
-      "REST API",
-      "Git",
-      "Debugging",
-    ],
-    description:
-      "We are looking for an iOS Developer familiar with Swift, SwiftUI, Xcode, REST API integration, Git, and debugging. The candidate should understand iOS application development and user interface design.",
-    roadmap: [
-      "Learn Swift programming fundamentals.",
-      "Practise SwiftUI layouts and components.",
-      "Build an iOS application in Xcode.",
-      "Learn API integration and error handling.",
-      "Test and improve the application.",
-    ],
-  },
+  if (import.meta.env.DEV) {
+    return `http://127.0.0.1:5001/${firebaseConfig.projectId}/us-central1/getJobRecommendations`;
+  }
 
-  "Developer Advocate": {
-    skills: [
-      "JavaScript",
-      "Python",
-      "REST API",
-      "Git",
-      "Technical Writing",
-      "Communication",
-    ],
-    description:
-      "We are looking for a Developer Advocate who can explain developer tools, create technical tutorials, demonstrate APIs, write documentation, and communicate effectively with developer communities.",
-    roadmap: [
-      "Strengthen programming fundamentals.",
-      "Practise using and explaining REST APIs.",
-      "Write technical tutorials and documentation.",
-      "Build sample projects and demos.",
-      "Practise technical presentations and communication.",
-    ],
-  },
-
-  "Android Developer": {
-    skills: [
-      "Java",
-      "Kotlin",
-      "Android Studio",
-      "REST API",
-      "Git",
-      "SQLite",
-    ],
-    description:
-      "We are looking for an Android Developer with knowledge of Java or Kotlin, Android Studio, REST API integration, local databases, and Git. The candidate should be able to build and test Android applications.",
-    roadmap: [
-      "Learn Java or Kotlin fundamentals.",
-      "Understand Android Studio and application structure.",
-      "Build Android layouts and navigation.",
-      "Practise REST API and database integration.",
-      "Build and test an Android application.",
-    ],
-  },
-
-  "Data Analyst": {
-    skills: [
-      "SQL",
-      "Excel",
-      "Python",
-      "Pandas",
-      "Statistics",
-      "Power BI",
-      "Data Visualization",
-    ],
-    description:
-      "We are looking for a Data Analyst who can use SQL, Excel, Python, and data visualization tools to clean datasets, analyse trends, prepare reports, and communicate data-driven insights.",
-    roadmap: [
-      "Learn SQL queries, joins and aggregations.",
-      "Practise Excel data analysis.",
-      "Learn basic statistics and Python Pandas.",
-      "Create dashboards using Power BI.",
-      "Complete a data analysis project.",
-    ],
-  },
-
-  "Data Scientist": {
-    skills: [
-      "Python",
-      "SQL",
-      "Statistics",
-      "Machine Learning",
-      "Pandas",
-      "Data Visualization",
-    ],
-    description:
-      "We are looking for a Data Scientist who can analyse datasets, apply statistics, develop machine learning models, and communicate findings through data visualization.",
-    roadmap: [
-      "Strengthen Python and Pandas.",
-      "Study probability and statistics.",
-      "Practise data cleaning and visualization.",
-      "Learn machine learning fundamentals.",
-      "Build an end-to-end machine learning project.",
-    ],
-  },
-
-  "Backend Developer": {
-    skills: [
-      "Node.js",
-      "Express",
-      "SQL",
-      "REST API",
-      "Authentication",
-      "Git",
-    ],
-    description:
-      "We are looking for a Backend Developer who can build server-side applications, develop REST APIs, work with SQL databases, implement authentication, and maintain application logic.",
-    roadmap: [
-      "Learn server-side programming fundamentals.",
-      "Practise Node.js and Express.",
-      "Learn SQL and database design.",
-      "Build and test REST APIs.",
-      "Create a backend project.",
-    ],
-  },
-
-  "Full Stack Developer": {
-    skills: [
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "React",
-      "Node.js",
-      "Express",
-      "SQL",
-      "Git",
-    ],
-    description:
-      "We are looking for a Full Stack Developer who can develop frontend interfaces, build backend APIs, integrate databases, and create complete web applications.",
-    roadmap: [
-      "Strengthen HTML, CSS and JavaScript.",
-      "Build interfaces using React.",
-      "Learn Node.js and Express.",
-      "Practise SQL and API integration.",
-      "Build and deploy a complete web application.",
-    ],
-  },
-
-  "Java Developer": {
-    skills: [
-      "Java",
-      "OOP",
-      "SQL",
-      "Data Structures",
-      "REST API",
-      "Git",
-    ],
-    description:
-      "We are looking for a Java Developer with knowledge of Java, object-oriented programming, data structures, SQL, REST APIs, and Git.",
-    roadmap: [
-      "Revise Java and object-oriented programming.",
-      "Practise data structures and algorithms.",
-      "Learn SQL and database connectivity.",
-      "Build REST APIs.",
-      "Create a Java application.",
-    ],
-  },
-};
-
-// Normalize common skill names
-function normalizeSkill(skill) {
-  const value = skill
-    .toLowerCase()
-    .trim()
-    .replace(/[.]/g, "")
-    .replace(/\s+/g, " ");
-
-  const aliases = {
-    js: "javascript",
-    "react js": "react",
-    reactjs: "react",
-    "node js": "nodejs",
-    "node.js": "nodejs",
-    "express.js": "express",
-    "restful api": "rest api",
-    "rest apis": "rest api",
-    "structured query language": "sql",
-    "cascading style sheets": "css",
-    "hypertext markup language": "html",
-    "communication skills": "communication",
-    "technical communication": "communication",
-    "responsive web design": "responsive design",
-    "data visualisation": "data visualization",
-    "object oriented programming": "oop",
-    "object-oriented programming": "oop",
-  };
-
-  return aliases[value] || value;
+  return `https://us-central1-${firebaseConfig.projectId}.cloudfunctions.net/getJobRecommendations`;
 }
 
-// Local skill analysis: works even if Gemini is unavailable
-function analyzeSkills(skillsText, jobRole) {
-  const role = roleData[jobRole];
-
-  const userSkills = skillsText
-    .split(",")
-    .map((skill) => skill.trim())
-    .filter(Boolean);
-
-  const normalizedUserSkills = userSkills.map(normalizeSkill);
-
-  const matchedSkills = role.skills.filter((requiredSkill) =>
-    normalizedUserSkills.includes(normalizeSkill(requiredSkill))
-  );
-
-  const missingSkills = role.skills.filter(
-    (requiredSkill) =>
-      !normalizedUserSkills.includes(normalizeSkill(requiredSkill))
-  );
-
-  const matchPercentage =
-    role.skills.length > 0
-      ? Math.round((matchedSkills.length / role.skills.length) * 100)
-      : 0;
-
-  return {
-    requiredSkills: role.skills,
-    matchedSkills,
-    missingSkills,
-    matchPercentage,
-    description: role.description,
-    roadmap: role.roadmap,
-  };
-}
-
-// Fallback recommendation builder
-function generateFallback(skillsText, jobRole) {
-  const analysis = analyzeSkills(skillsText, jobRole);
-
+function buildFallback(skills, jobRole, analysis) {
   return [
-    "LOCAL FALLBACK RECOMMENDATIONS",
+    "LOCAL RULE-BASED CAREER GUIDANCE",
     "",
-    `Selected Job Role: ${jobRole}`,
-    `Skill Match: ${analysis.matchPercentage}%`,
+    `Selected job role: ${jobRole}`,
+    `Skill checklist match: ${analysis.matchPercentage}%`,
     "",
-    `Required Skills: ${analysis.requiredSkills.join(", ")}`,
+    `Matching skills: ${analysis.matchedSkills.length ? analysis.matchedSkills.join(", ") : "None yet"}`,
+    `Skills to build: ${analysis.missingSkills.length ? analysis.missingSkills.join(", ") : "All checklist skills matched"}`,
     "",
-    `Matching Skills: ${
-      analysis.matchedSkills.length
-        ? analysis.matchedSkills.join(", ")
-        : "No matching skills found"
-    }`,
+    "Suggested learning roadmap:",
+    ...analysis.roadmap.map((step, index) => `${index + 1}. ${step}`),
     "",
-    `Missing Skills: ${
-      analysis.missingSkills.length
-        ? analysis.missingSkills.join(", ")
-        : "No missing skills in this checklist"
-    }`,
+    `Skills entered: ${skills.trim() || "None"}`,
     "",
-    "Recommended Learning Roadmap:",
-    ...analysis.roadmap.map(
-      (step, index) => `${index + 1}. ${step}`
-    ),
-    "",
-    "Note: This is a rule-based estimate, not an actual hiring score.",
+    "This is a local checklist-based estimate, not Gemini output or a hiring score."
   ].join("\n");
 }
 
 function AIRecommendation() {
-  const [skills, setSkills] = useState(
-    "HTML, CSS, JavaScript, React"
-  );
-
-  const [jobRole, setJobRole] = useState("Frontend Developer");
-
+  const [skills, setSkills] = useState(initialSkills);
+  const [jobRole, setJobRole] = useState(initialRole);
   const [jobDescription, setJobDescription] = useState(
-    roleData["Frontend Developer"].description
+    roleData[initialRole].description
   );
-
   const [recommendation, setRecommendation] = useState("");
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState("");
+  const [mode, setMode] = useState("demo");
+  const [modeMessage, setModeMessage] = useState(
+    "Skill matching runs locally. Gemini will be used only after a successful response from the secure Firebase Function."
+  );
+  const [formError, setFormError] = useState("");
 
   const analysis = analyzeSkills(skills, jobRole);
 
-  const handleRoleChange = (event) => {
+  function handleRoleChange(event) {
     const selectedRole = event.target.value;
-
     setJobRole(selectedRole);
     setJobDescription(roleData[selectedRole].description);
     setRecommendation("");
-    setStatus("");
-  };
+    setFormError("");
+    setMode("demo");
+    setModeMessage(
+      "Skill matching runs locally. Gemini has not generated a recommendation for this role yet."
+    );
+  }
 
-  const getRecommendation = async () => {
-    setLoading(true);
+  function resetAnalysis() {
+    setSkills(initialSkills);
+    setJobRole(initialRole);
+    setJobDescription(roleData[initialRole].description);
     setRecommendation("");
-    setStatus("");
+    setFormError("");
+    setMode("demo");
+    setModeMessage(
+      "Analysis reset. Skill matching is local until Gemini responds successfully."
+    );
+  }
 
-    const fallback = generateFallback(skills, jobRole);
+  function markAnalysisChanged() {
+    setRecommendation("");
+    setMode("demo");
+    setModeMessage(
+      "Inputs changed. Gemini guidance is not current; the skill checklist is still calculated locally."
+    );
+  }
+
+  async function getRecommendation(event) {
+    event.preventDefault();
+    setFormError("");
+    setRecommendation("");
+
+    if (!analysis || !skills.trim()) {
+      setFormError("Enter at least one skill to get a useful career analysis.");
+      return;
+    }
+
+    setLoading(true);
+    setMode("checking");
+    setModeMessage("Checking the secure Gemini recommendation service…");
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:5001/online-job-portal-7101d/us-central1/getJobRecommendations",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            skills: skills
-              .split(",")
-              .map((skill) => skill.trim())
-              .filter(Boolean),
-            jobRole,
-            jobDescription,
-          }),
-        }
-      );
+      const response = await fetch(getRecommendationEndpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+          jobRole,
+          jobDescription
+        }),
+        signal: controller.signal
+      });
 
-      const data = await response.json();
-
-      if (!response.ok || !data.recommendation) {
-        setRecommendation(fallback);
-        setStatus(
-          "Gemini is unavailable. Local fallback recommendations are displayed."
-        );
-        return;
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The recommendation service returned an invalid response.");
       }
 
-      setRecommendation(
-        `GEMINI AI RECOMMENDATIONS\n\n${data.recommendation}`
+      if (!response.ok) {
+        throw new Error(data.error || `The recommendation service returned HTTP ${response.status}.`);
+      }
+
+      if (typeof data.recommendation !== "string" || !data.recommendation.trim()) {
+        throw new Error("The recommendation service returned an empty response.");
+      }
+
+      setRecommendation(data.recommendation.trim());
+      setMode("live");
+      setModeMessage(
+        "Gemini generated the career guidance through the Firebase Function. Skill percentages remain a local checklist estimate."
       );
-
-      setStatus("Recommendations generated using Gemini AI.");
     } catch (error) {
-      console.warn("Backend unavailable; using local fallback:", error);
+      console.warn("Live recommendation failed; using local rule-based guidance:", error);
+      setRecommendation(buildFallback(skills, jobRole, analysis));
+      setMode("demo");
 
-      setRecommendation(fallback);
-
-      setStatus(
-        "Backend connection failed. Local fallback recommendations are displayed."
+      const detail = error instanceof TypeError
+        ? "The Firebase Function could not be reached. Check the local emulator or deployed function URL."
+        : error.name === "AbortError"
+          ? "The request timed out. Check the Firebase Function and try again."
+        : error.message;
+      setModeMessage(
+        `Gemini is unavailable (${detail}). Demo Mode Active: the local rule-based recommendation is shown instead.`
       );
     } finally {
+      window.clearTimeout(timeoutId);
       setLoading(false);
     }
-  };
+  }
 
   return (
-    <div
-      style={{
-        maxWidth: "760px",
-        margin: "40px auto",
-        padding: "24px",
-        fontFamily: "Arial, sans-serif",
-        border: "1px solid #ddd",
-        borderRadius: "12px",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-        backgroundColor: "#fff",
-        color: "#222",
-      }}
-    >
-      <h2>AI Job Recommendation</h2>
-
-      <p>
-        Select a job role to view its required skills, job
-        description and skill gaps.
-      </p>
-
-      <label htmlFor="jobRole">
-        <strong>Select Job Role</strong>
-      </label>
-
-      <select
-        id="jobRole"
-        value={jobRole}
-        onChange={handleRoleChange}
-        style={{
-          display: "block",
-          width: "100%",
-          boxSizing: "border-box",
-          margin: "10px 0 20px",
-          padding: "12px",
-        }}
-      >
-        {Object.keys(roleData).map((role) => (
-          <option key={role} value={role}>
-            {role}
-          </option>
-        ))}
-      </select>
-
-      <label htmlFor="skills">
-        <strong>Your Current Skills</strong>
-      </label>
-
-      <textarea
-        id="skills"
-        value={skills}
-        onChange={(event) => setSkills(event.target.value)}
-        rows={3}
-        placeholder="Example: HTML, CSS, JavaScript"
-        style={{
-          display: "block",
-          width: "100%",
-          boxSizing: "border-box",
-          margin: "10px 0 20px",
-          padding: "12px",
-        }}
-      />
-
-      <h3>Required Skills for {jobRole}</h3>
-
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "8px",
-          marginBottom: "20px",
-        }}
-      >
-        {analysis.requiredSkills.map((skill) => (
-          <span
-            key={skill}
-            style={{
-              padding: "7px 10px",
-              backgroundColor: "#e0e7ff",
-              borderRadius: "16px",
-              fontSize: "14px",
-            }}
-          >
-            {skill}
-          </span>
-        ))}
+    <section className="analysis-section" id="analysis" aria-labelledby="analysis-title">
+      <div className="print-report-header">
+        <p>AI Powered Job Recommendation System</p>
+        <h1>Career analysis report</h1>
+        <span>Target role: {jobRole}</span>
+      </div>
+      <div className="section-heading analysis-heading">
+        <div>
+          <p className="eyebrow">Your career snapshot</p>
+          <h2 id="analysis-title">Know where you stand</h2>
+          <p className="section-description">
+            Compare your skills with a role checklist and turn the gaps into next steps.
+          </p>
+        </div>
+        <span className={`mode-badge mode-${mode}`} role="status" aria-live="polite">
+          <span className="mode-dot" aria-hidden="true" />
+          {mode === "live" ? "Live AI Mode" : mode === "checking" ? "Connecting…" : "Demo Mode Active"}
+        </span>
       </div>
 
-      <label htmlFor="jobDescription">
-        <strong>Job Description</strong>
-      </label>
+      <div className="analysis-layout">
+        <form className="analysis-form-card" onSubmit={getRecommendation}>
+          <div className="card-heading">
+            <span className="card-step">01</span>
+            <div>
+              <h3>Tell us about your goal</h3>
+              <p>Choose a role and enter the skills you already have.</p>
+            </div>
+          </div>
 
-      <textarea
-        id="jobDescription"
-        value={jobDescription}
-        onChange={(event) => setJobDescription(event.target.value)}
-        rows={6}
-        style={{
-          display: "block",
-          width: "100%",
-          boxSizing: "border-box",
-          margin: "10px 0 20px",
-          padding: "12px",
-          lineHeight: "1.5",
-        }}
-      />
+          <label className="form-field" htmlFor="job-role">
+            <span>Target role</span>
+            <select id="job-role" value={jobRole} onChange={handleRoleChange}>
+              {Object.keys(roleData).map((role) => (
+                <option key={role} value={role}>{role}</option>
+              ))}
+            </select>
+          </label>
 
-      <div
-        style={{
-          padding: "18px",
-          border: "1px solid #ddd",
-          borderRadius: "10px",
-          marginBottom: "20px",
-        }}
-      >
-        <h3>Skill Gap Analysis</h3>
+          <label className="form-field" htmlFor="current-skills">
+            <span>Your skills</span>
+            <textarea
+              id="current-skills"
+              value={skills}
+              onChange={(event) => {
+                setSkills(event.target.value);
+                markAnalysisChanged();
+                setFormError("");
+              }}
+              rows={3}
+              placeholder="For example: HTML, CSS, JavaScript, React"
+              aria-describedby="skills-help"
+            />
+            <small id="skills-help">Separate skills with commas. Common aliases like “JS” are recognized.</small>
+          </label>
 
-        <p>
-          <strong>Skill Match:</strong>{" "}
-          {analysis.matchPercentage}%
-        </p>
+          <label className="form-field" htmlFor="job-description">
+            <span>Role description <span className="optional-label">Optional to edit</span></span>
+            <textarea
+              id="job-description"
+              value={jobDescription}
+              onChange={(event) => {
+                setJobDescription(event.target.value);
+                markAnalysisChanged();
+              }}
+              rows={4}
+            />
+          </label>
 
-        <div
-          style={{
-            width: "100%",
-            height: "10px",
-            backgroundColor: "#e5e7eb",
-            borderRadius: "10px",
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              width: `${analysis.matchPercentage}%`,
-              height: "100%",
-              backgroundColor: "#16a34a",
-              transition: "width 0.3s",
-            }}
-          />
+          <div className="required-skills">
+            <div className="subsection-title">
+              <span>Role skill checklist</span>
+              <span>{analysis.requiredSkills.length} skills</span>
+            </div>
+            <div className="skill-list">
+              {analysis.requiredSkills.map((skill) => (
+                <span className="skill-tag" key={skill}>{skill}</span>
+              ))}
+            </div>
+          </div>
+
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+
+          <div className="analysis-actions">
+            <button className="button button-primary" type="submit" disabled={loading}>
+              {loading ? <><span className="spinner spinner-light" /> Generating…</> : "Get career guidance"}
+            </button>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={resetAnalysis}
+              disabled={loading}
+            >
+              Reset analysis
+            </button>
+          </div>
+        </form>
+
+        <div className="analysis-results">
+          <article className="match-card">
+            <div className="match-card-heading">
+              <div>
+                <p className="eyebrow">Current role fit</p>
+                <h3>Skill match</h3>
+              </div>
+              <div
+                className="match-ring"
+                style={{ "--match-value": `${analysis.matchPercentage}%` }}
+                role="progressbar"
+                aria-label="Skill checklist match"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={analysis.matchPercentage}
+              >
+                <span>{analysis.matchPercentage}<small>%</small></span>
+              </div>
+            </div>
+            <p className="match-explainer">
+              Based on {analysis.requiredSkills.length} checklist skills for {jobRole}.
+              This is not a hiring score.
+            </p>
+            <div className="skill-summary">
+              <div className="summary-item">
+                <span className="summary-icon summary-total" aria-hidden="true">◎</span>
+                <span><strong>{analysis.requiredSkills.length}</strong><small>Total skills</small></span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-icon summary-matched" aria-hidden="true">✓</span>
+                <span><strong>{analysis.matchedSkills.length}</strong><small>Matched</small></span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-icon summary-missing" aria-hidden="true">＋</span>
+                <span><strong>{analysis.missingSkills.length}</strong><small>To learn</small></span>
+              </div>
+            </div>
+          </article>
+
+          <article className="skills-card">
+            <div className="skills-card-section">
+              <div className="subsection-title">
+                <h3><span className="section-dot dot-green" /> Matching skills</h3>
+                <span>{analysis.matchedSkills.length}</span>
+              </div>
+              <div className="skill-list">
+                {analysis.matchedSkills.length > 0
+                  ? analysis.matchedSkills.map((skill) => (
+                      <span className="skill-tag skill-tag-match" key={skill}>{skill}</span>
+                    ))
+                  : <p className="muted-copy">No matches yet. Add skills you know above.</p>}
+              </div>
+            </div>
+            <div className="skills-card-divider" />
+            <div className="skills-card-section">
+              <div className="subsection-title">
+                <h3><span className="section-dot dot-orange" /> Skills to develop</h3>
+                <span>{analysis.missingSkills.length}</span>
+              </div>
+              <div className="skill-list">
+                {analysis.missingSkills.length > 0
+                  ? analysis.missingSkills.map((skill) => (
+                      <span className="skill-tag skill-tag-gap" key={skill}>{skill}</span>
+                    ))
+                  : <p className="muted-copy">All checklist skills are matched.</p>}
+              </div>
+            </div>
+          </article>
+
+          <article className="roadmap-card">
+            <div className="card-heading compact-heading">
+              <span className="roadmap-icon" aria-hidden="true">↗</span>
+              <div>
+                <h3>Your learning roadmap</h3>
+                <p>Practical steps for the role you selected.</p>
+              </div>
+            </div>
+            <ol className="roadmap-list">
+              {analysis.roadmap.map((step, index) => (
+                <li key={`${jobRole}-${index}`}>
+                  <span className="roadmap-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </article>
         </div>
-
-        <h4>Matching Skills</h4>
-
-        <p>
-          {analysis.matchedSkills.length
-            ? analysis.matchedSkills.join(", ")
-            : "No matching skills found yet."}
-        </p>
-
-        <h4>Missing Skills to Learn</h4>
-
-        <p>
-          {analysis.missingSkills.length
-            ? analysis.missingSkills.join(", ")
-            : "All checklist skills are matched."}
-        </p>
-
-        <h4>Recommended Learning Roadmap</h4>
-
-        <ol>
-          {analysis.roadmap.map((step, index) => (
-            <li key={index} style={{ marginBottom: "8px" }}>
-              {step}
-            </li>
-          ))}
-        </ol>
       </div>
 
-      <button
-        onClick={getRecommendation}
-        disabled={loading}
-        style={{
-          padding: "12px 20px",
-          backgroundColor: loading ? "#999" : "#2563eb",
-          color: "#fff",
-          border: "none",
-          borderRadius: "6px",
-          cursor: loading ? "not-allowed" : "pointer",
-          width: "100%",
-        }}
-      >
-        {loading
-          ? "Generating Recommendations..."
-          : "Get AI Recommendation"}
-      </button>
-
-      {status && (
-        <p
-          role="status"
-          style={{
-            marginTop: "16px",
-            color: status.startsWith("Recommendations")
-              ? "#15803d"
-              : "#92400e",
-          }}
-        >
-          {status}
-        </p>
-      )}
-
-      {recommendation && (
-        <div
-          style={{
-            marginTop: "24px",
-            padding: "18px",
-            backgroundColor: "#f0fdf4",
-            border: "1px solid #bbf7d0",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>Career Recommendations</h3>
-
-          <pre
-            style={{
-              whiteSpace: "pre-wrap",
-              overflowWrap: "anywhere",
-              fontFamily: "Arial, sans-serif",
-              lineHeight: "1.7",
-            }}
+      <article className={`recommendation-card ${mode === "live" ? "recommendation-live" : ""}`}>
+        <div className="recommendation-header">
+          <div>
+            <p className="eyebrow">Career guidance</p>
+            <h3>{mode === "live" ? "Gemini recommendation" : "Local recommendation"}</h3>
+          </div>
+          <button
+            className="button button-outline print-button"
+            type="button"
+            onClick={() => window.print()}
           >
-            {recommendation}
-          </pre>
+            Download report <span aria-hidden="true">↓</span>
+          </button>
         </div>
-      )}
-    </div>
+        <p className={`mode-message ${mode === "live" ? "mode-message-live" : ""}`} role="status">
+          {modeMessage}
+        </p>
+        {recommendation ? (
+          <pre className="recommendation-text">{recommendation}</pre>
+        ) : (
+          <div className="recommendation-placeholder">
+            <span className="placeholder-spark" aria-hidden="true">✦</span>
+            <p>Generate career guidance to see practical recommendations here.</p>
+          </div>
+        )}
+        <p className="print-disclaimer">
+          Skill match is a checklist-based estimate, not a hiring decision or guarantee.
+        </p>
+      </article>
+    </section>
   );
 }
 
 export default AIRecommendation;
-
