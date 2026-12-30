@@ -24,10 +24,15 @@ flowchart LR
   Function[Existing Firebase Cloud Function]
   Gemini[Gemini API]
   Secret[Firebase Secret Manager: GEMINI_API_KEY]
+  LocalStorage[(Browser localStorage: roadmap and interview progress)]
 
   Browser -->|Read jobs| Firestore
   Firestore -->|Empty or unavailable| Samples
   Browser -->|Local checklist analysis| Browser
+  Browser -->|Readiness snapshot from checklist and roadmap| Browser
+  Browser -->|Local interview question bank| Browser
+  Browser -->|Save role-specific progress| LocalStorage
+  Browser -->|Local rule matching| CareerAssistant[Career Assistant rules]
   Browser -->|POST skills, role, description| Function
   Function -->|Secret stays server-side| Secret
   Function -->|Generate recommendation| Gemini
@@ -51,6 +56,9 @@ Yeh project **frontend-focused** hai, lekin live Gemini call ke liye repository 
 8. Function available, configured, aur Gemini response valid ho toh UI **Live AI Mode** dikhata hai.
 9. Network, function, secret, quota, ya invalid response error par UI **Demo Mode Active** dikhata hai aur local rule-based text deta hai. Demo response ko Gemini-generated nahi bataya jaata.
 10. Print button browser print dialog kholta hai. Print styles analysis ko report-friendly layout dete hain.
+11. Floating Career Assistant user ke message ko local keyword rules se match karta hai aur predefined career guidance dikhata hai. Is feature ke liye network request, API key, ya backend nahi chahiye.
+12. Career readiness snapshot current role ke match, missing skills, pehle missing skill aur roadmap task progress ko summarize karta hai. Yeh hiring probability nahi hai.
+13. Roadmap ke checkboxes role ke hisaab se `localStorage` mein save hote hain. Interview practice local question bank se role/difficulty filter karti hai; answer reveal, next/previous navigation aur progress bhi browser mein kaam karte hain.
 
 ## 4. Technologies aur unka purpose
 
@@ -93,16 +101,24 @@ online-job-portal/
 │   │   ├── react.svg
 │   │   └── vite.svg
 │   ├── components/
+│   │   ├── CareerAssistant/index.jsx
 │   │   ├── Header/index.jsx
+│   │   ├── InterviewPreparation/
+│   │   │   ├── InterviewPreparation.css
+│   │   │   └── InterviewPreparation.jsx
+│   │   ├── InterviewProgress/InterviewProgress.jsx
+│   │   ├── InterviewQuestion/InterviewQuestion.jsx
 │   │   ├── JobCard/index.jsx
 │   │   ├── Navbar/index.jsx
 │   │   └── SearchBar/index.jsx
 │   ├── AIRecommendation.jsx
 │   ├── App.css
 │   ├── App.jsx
+│   ├── careerAssistantData.js
 │   ├── firebase.config.js
 │   ├── firebase.client.js
 │   ├── index.css
+│   ├── index.html (legacy copy; Vite uses root index.html)
 │   ├── JobDummyData.js
 │   ├── main.jsx
 │   └── roleData.js
@@ -138,6 +154,11 @@ online-job-portal/
 | `src/components/Header/index.jsx` | Hero content aur analysis section ka CTA. |
 | `src/components/SearchBar/index.jsx` | Accessible controlled search/select fields; current filters parent state mein hain. |
 | `src/components/JobCard/index.jsx` | Listing props render, date formatting, sample/stale badges aur safe HTTP(S) apply link. |
+| `src/components/CareerAssistant/index.jsx` | Floating chat UI; `useState` se open state, messages, draft aur typing indicator; `useRef` se input/scroll/timer; `useEffect` se focus, scrolling, Escape key aur timeout cleanup. |
+| `src/careerAssistantData.js` | Suggested questions aur `getCareerGuidance` rule matcher; predefined replies ko topic patterns se map karta hai, match na mile toh general fallback deta hai. |
+| `src/components/InterviewPreparation/InterviewPreparation.jsx` | Local question bank; role/difficulty state, `useEffect` se filter, answer visibility, next/previous navigation aur `localStorage` progress. |
+| `src/components/InterviewQuestion/InterviewQuestion.jsx` | Current interview question, answer reveal aur progress action ko props ke zariye render karta hai. |
+| `src/components/InterviewProgress/InterviewProgress.jsx` | Saved interview progress ka summary render karta hai. |
 | `src/App.css` | CSS variables, grid/flexbox, cards, theme, breakpoints, reduced-motion aur print rules. |
 | `src/index.css` | Tailwind/PostCSS layer directives. |
 | `firebase.json` | Existing Functions codebase aur emulator ports; Firebase Hosting rewrite configured nahi hai. |
@@ -237,6 +258,28 @@ Debug order: browser Network tab mein request URL/status dekhein; local run mein
 - Light/dark theme toggle (preference saved locally).
 - Print-specific report layout via browser print; no export library added.
 - Reduced-motion CSS preference and visible focus indicators.
+- Floating rule-based Career Assistant with suggested prompts, typing state, clear/close controls, keyboard Escape support, and a mobile-sized chat panel. Replies are local guidance, not live AI.
+- Career readiness snapshot: current role checklist status, next missing skill, and completed roadmap tasks. Match percentage remains a checklist comparison, not hiring probability.
+- Roadmap task checkboxes with completed/pending counts, dynamic progress bar, reset action, and per-role localStorage state. This progress does not alter skill matching.
+- Interview Preparation with a local role/difficulty question bank, answer reveal, next/previous navigation, and localStorage progress.
+
+### Career Assistant ka working logic
+
+1. User suggested prompt choose karta hai ya chat input mein sawal bhejta hai.
+2. Component user message ko React state mein rakhta hai, short typing indicator dikhata hai, phir `getCareerGuidance` call karta hai.
+3. `careerAssistantData.js` mein regex keyword patterns ko sawal ke saath check kiya jaata hai. Pehla matching topic (frontend, backend, full stack, language, DSA, resume, interview, ya roadmap) ka fixed response return hota hai; match na ho toh general response milta hai.
+4. `useState` UI data/state rakhta hai; `useRef` DOM elements aur timeout id ke liye hai; `useEffect` chat open hone par focus/scroll, Escape listener aur unmount par timer cleanup karta hai.
+5. `setTimeout` sirf typing indicator ka chhota UI delay hai. Iske baad koi network/API request nahi hoti. Clear button messages ko welcome state par reset karta hai.
+
+Yeh chatbot **rule-based Career Assistant** hai, Gemini chatbot nahi. JavaScript regex (`\\b`) word boundaries ke saath topic keywords pehchanta hai; predefined guidance seedha browser mein chalti hai. Chat panel responsive hai, input labelled hai, new messages live region mein announce hote hain, Escape se close hota hai, aur launcher se dobara khola ja sakta hai.
+
+### Roadmap aur readiness logic
+
+`analyzeSkills` se match %, matched skills aur missing skills nikalte hain. Snapshot status mein koi missing skill na ho toh “Checklist complete”, zero matched skills ho toh “Getting started”, warna “In progress” dikhata hai. Agla skill checklist ke missing skills mein pehla item hota hai. Roadmap checkboxes role-keyed object mein update hote hain aur `career-dashboard-learning-progress` key ke through `localStorage` mein persist hote hain; isliye roadmap completion match % ko change nahi karti.
+
+### Interview Preparation logic
+
+Question bank local JavaScript data hai, isliye practice ke liye Firebase/API ki zaroorat nahi. Role aur difficulty React state mein hote hain; `useEffect` filtered questions load karke index aur answer visibility reset karta hai. Next/previous controls current index ko bounds ke andar rakhte hain. Understood/progress state `career-dashboard-interview-progress` key par localStorage mein save hoti hai.
 
 ## 14. Commands ka meaning
 
@@ -279,13 +322,20 @@ Debug order: browser Network tab mein request URL/status dekhein; local run mein
 - Default Frontend Developer analysis: 4/7 required skills = 57%.
 - Alias check: `HTML, CSS, JS, React JS, Git, Responsive Web Design, REST APIs` = 7/7 (100%).
 - Job search check: `Facebook` se ek listing; Clear filters ke baad chaar listings.
+- Production-preview audit: text search, job-type filtering, empty state aur filter reset manually check kiye.
+- Production-preview audit: Firestore requests fail karwaye; labeled sample job listings visible rahe.
+- Production-preview audit: role checklist skills bharne par skill match 100% hua; unavailable Gemini Function ke baad local rule-based recommendation label hua.
+- Production-preview audit: Career Assistant reply, interview role/difficulty filter, answer reveal/next question aur roadmap per-role progress/reset manually check hue.
 - Gemini emulator check: local Functions emulator nahi chal raha tha; request ne `ERR_CONNECTION_REFUSED` diya. UI ne Demo Mode aur local rule-based text dikhaya. Live Gemini response test nahi hua.
 - Firestore failure check: browser test mein Firestore requests abort kiye; visible error notice ke saath chaar Sample listings render hui.
-- Responsive check: production preview mein desktop (1280 CSS px) aur narrow mobile viewport (260 CSS px; browser screen 390 px at DPR 1.5) par document width viewport se zyada nahi thi.
+- `npm run lint`: current changes ke baad pass.
+- `npm run build`: current changes ke baad pass; Firebase SDK chunk (606.89 kB minified) ke liye existing >500 kB warning aayi, build successful raha.
+- Updated production preview: 100% checklist par “Checklist complete” aur next-skill fallback verify kiya; ek roadmap task tick karne par summary 1/5 hui aur skill match 57% hi raha.
+- Updated responsive preview: 213, 260, 320, aur 390 CSS-pixel viewport readings check ki; document horizontal overflow nahi hua. Recommendation header aur jobs heading apne available width ke andar rahe.
 - GitHub Pages public deployment verify nahi hua. Current `origin` abhi `sarthak246-code/online-job-portal` hai; intended repository ka `main` local `HEAD` ke direct child commit par hai. Remote change/push/deploy nahi kiya gaya.
 - Package manifests mein automated test script nahi hai; browser checks manual the.
 
-## 16. Twenty project-based interview questions
+## 16. Twenty-four project-based interview questions
 
 1. **Project kis problem ko solve karta hai?**
 
@@ -367,17 +417,33 @@ Debug order: browser Network tab mein request URL/status dekhein; local run mein
 
     Yeh fixed role checklist ka match hai; experience, portfolio, interviews ya employer criteria evaluate nahi karta.
 
+21. **Career Assistant backend ke bina kaise reply karta hai?**
+
+    Browser user question ko `careerAssistantData.js` ke keyword/regex rules se match karke predefined response dikhata hai. Gemini ya network request use nahi hoti.
+
+22. **Roadmap progress skill match ko kyun nahi badalta?**
+
+    Dono alag state hain: match entered skills se calculate hota hai; roadmap checkbox completion role-specific `localStorage` state se aati hai.
+
+23. **Interview practice mein role ya difficulty badalne par kya hota hai?**
+
+    Local question bank filter hota hai, question index first item par reset hota hai, aur answer hide hota hai. Understood progress question ID ke against localStorage mein rehti hai.
+
+24. **Readiness snapshot mein “next skill” kaise choose hota hai?**
+
+    Selected role ki ordered checklist mein pehla missing skill dikhaya jaata hai; saari skills matched hon toh checklist-complete message aata hai. Yeh hiring prediction nahi.
+
 ## 17. Three ATS-friendly resume bullets
 
-- Built a responsive React career dashboard that calculates role-based skill matches, highlights missing competencies, and presents a structured learning roadmap.
-- Integrated Firebase Firestore job listings with client-side search/filtering, loading and empty states, stale/sample labels, and local fallback data.
-- Implemented an optional Gemini recommendation flow through Firebase Cloud Functions with server-side secret handling and explicitly labeled rule-based fallback guidance.
+- Built a responsive React career dashboard with role-based skill analysis, a readiness snapshot, and a per-role learning roadmap with persistent task progress.
+- Integrated Firebase Firestore listings with client-side search/filtering, loading and empty states, sample labels, and local fallback data; added local chatbot and interview practice.
+- Implemented optional Gemini guidance through Firebase Cloud Functions with server-side secret handling and explicitly labeled rule-based fallback responses.
 
 Deployment claims add na karein jab tak real public URL verify nahi hota; Gemini response ko production-tested na likhein jab tak live function success confirm nahi hota.
 
 ## 18. 60-second English explanation
 
-“I built the AI Powered Job Recommendation System to help job seekers understand how their current skills compare with a target role. The frontend is built with React and Vite. Each role has a required-skill checklist, and the app normalizes common aliases, calculates a transparent match percentage, highlights missing skills, and shows a learning roadmap. Job listings are loaded from Firebase Firestore and can be filtered by role-related text, job type, location, and experience. For optional generative guidance, the browser calls an existing Firebase Cloud Function, which keeps the Gemini API key on the server. If Firestore or Gemini is unavailable, the app shows a clear state and uses labeled sample listings or local rule-based guidance instead. The score is a checklist estimate, not a hiring prediction. The repository has a GitHub Pages workflow for the static frontend; a public deployment still needs to be deployed and verified.”
+“I built the AI Powered Job Recommendation System to help job seekers understand how their current skills compare with a target role. The React and Vite frontend compares normalized skills with role checklists, highlights gaps, and provides a readiness snapshot plus a learning roadmap with separate saved progress for each role. It also includes local interview practice and a rule-based Career Assistant, so those features do not need an API or backend. Job listings come from Firestore and support client-side search and filters; labeled sample data keeps the page usable when Firestore is unavailable. Optional Gemini guidance goes through an existing Firebase Cloud Function, keeping the key server-side, with a clearly labeled local fallback. The match is a checklist estimate, not a hiring prediction. The repository has a GitHub Pages workflow for the static frontend; a public deployment still needs verification.”
 
 ## 19. One-page diary-style revision notes
 
@@ -388,6 +454,8 @@ Deployment claims add na karein jab tak real public URL verify nahi hota; Gemini
 **Reliability:** Firestore fail/empty → sample data + notice. Gemini fail/timeout → Demo Mode + local rule-based recommendation. Gemini response success → Live AI Mode. Dono flows mein blank screen nahi honi chahiye.
 
 **UI:** semantic headings/labels; visible focus; mobile breakpoints; green = matched; orange = skills to learn; print-only CSS; dark/light theme.
+
+**Features:** Career Assistant = local keyword rules; Interview Preparation = local role/difficulty question bank; roadmap checkboxes = role-specific localStorage; readiness snapshot = checklist status + next missing skill + roadmap count. Progress does not equal hiring probability.
 
 **Deployment:** GitHub Pages `dist/` serve karta hai aur Vite `base` repo subpath set karta hai. Pages Firebase Function deploy nahi karta. Function ke liye secret set + Firebase deploy alag hai.
 

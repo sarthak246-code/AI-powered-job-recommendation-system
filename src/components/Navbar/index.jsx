@@ -12,6 +12,7 @@ function Navbar({ theme, onToggleTheme }) {
 
         <div className="navigation-links">
           <a href="#analysis">Skill analysis</a>
+          <a href="#interview-preparation">Interview prep</a>
           <a href="#jobs">Job listings</a>
           <a
             href="https://github.com/sarthak246-code/AI-powered-job-recommendation-system"

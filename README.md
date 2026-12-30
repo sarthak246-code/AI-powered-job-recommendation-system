@@ -15,12 +15,15 @@ The project helps job seekers compare their current skills against a role-specif
 ## Key features
 
 - Role-based skill matching with common skill-name aliases.
-- Matching skills, missing skills, a match percentage, and a step-by-step learning roadmap.
+- Matching skills, missing skills, a match percentage, and a compact preparation snapshot with the next skill to learn. This is checklist progress, not a hiring probability.
+- A step-by-step learning roadmap with task checkboxes, progress counts, a progress bar, reset control, and separate saved progress for each role.
+- Role-based interview preparation with beginner/intermediate/advanced filters, answer reveal, question navigation, and locally saved progress.
 - Optional Gemini career guidance through the existing Firebase Cloud Function.
 - Explicit **Live AI Mode** and **Demo Mode Active** status; local rule-based guidance is not described as AI-generated.
 - Firestore job listings with sample/outdated labels and visible loading, empty, and error states.
 - Client-side search and filters for job text, job type, location, and experience.
 - Responsive dashboard with light/dark theme, reset controls, and a browser-printable analysis report.
+- Rule-based Career Assistant chatbot with suggested questions and guidance about roles, DSA, resumes, interviews, and career roadmaps. It works locally without an API or backend.
 
 ## Architecture
 
@@ -29,6 +32,8 @@ flowchart LR
   Browser["React + Vite frontend"]
   Firestore[("Cloud Firestore: jobs collection")]
   Samples["Local sample listings"]
+  Assistant["Rule-based Career Assistant"]
+  Storage[("Browser localStorage")]
   Function["Existing Firebase Cloud Function"]
   Gemini["Gemini API"]
   Secret["Firebase Secret Manager"]
@@ -36,6 +41,10 @@ flowchart LR
   Browser -->|"Read job listings"| Firestore
   Firestore -->|"Empty or unavailable"| Samples
   Browser -->|"Local skill analysis"| Browser
+  Browser -->|"Question; local matching"| Assistant
+  Assistant -->|"Predefined reply"| Browser
+  Browser -->|"Save role-specific roadmap/interview progress"| Storage
+  Browser -->|"Local interview question bank and readiness snapshot"| Browser
   Browser -->|"Optional recommendation request"| Function
   Function -->|"Read server-side API key"| Secret
   Function -->|"Generate career guidance"| Gemini
@@ -44,6 +53,50 @@ flowchart LR
 ```
 
 The Firebase Function is already part of the repository; this project does not add an Express backend. The frontend can be hosted as a static site, while Firestore and the Function remain Firebase services.
+
+## Main project files
+
+```text
+src/
+├── App.jsx                         # page composition, jobs, filters, theme
+├── AIRecommendation.jsx            # skill analysis, readiness, roadmap, optional guidance
+├── roleData.js                     # role checklists and local matching algorithm
+├── JobDummyData.js                 # labeled sample listings
+├── careerAssistantData.js          # local chatbot rules and responses
+└── components/
+    ├── CareerAssistant/            # rule-based chat interface
+    ├── InterviewPreparation/       # role/difficulty question practice
+    ├── InterviewQuestion/          # question, answer and progress controls
+    ├── InterviewProgress/          # current-filter progress summary
+    ├── SearchBar/                  # controlled job filters
+    └── JobCard/                    # listing card
+```
+
+`src/App.css` contains the responsive dashboard and component styling; `src/index.css` loads the existing Tailwind/PostCSS layers. Vite’s actual HTML entry is the repository-root `index.html`.
+
+## Rule-based Career Assistant
+
+The floating Career Assistant matches question keywords to built-in guidance in `src/careerAssistantData.js`. The React component in `src/components/CareerAssistant/index.jsx` manages the chat messages, input, typing indicator, and open/closed state. Its replies are predefined local guidance, not Gemini output; no request, API key, or backend is needed. Clear the conversation or choose a suggested question to try it.
+
+## Interview preparation and roadmap progress
+
+Interview practice uses a local question bank in `src/components/InterviewPreparation/InterviewPreparation.jsx`. Select a role and difficulty, reveal an answer, and move between questions. Interview progress is saved in browser localStorage. The existing learning roadmap also saves completed tasks separately for each role; this progress is independent from the skill-match percentage. The readiness snapshot uses the current checklist and roadmap state only—it does not predict hiring outcomes.
+
+## Frontend concepts in this project
+
+- **React props/state:** parent components pass listing or question data as props; `useState` keeps interactive values such as filters, selected role, answers and progress.
+- **Effects and derived data:** `useEffect` loads Firestore/questions and handles persistence; `useMemo` derives filtered jobs without changing the source array.
+- **Local-first behavior:** skill matching, the chatbot, interview question bank and roadmap progress work in the browser. Firestore failure selects labeled sample jobs; Gemini is optional.
+- **Accessible UI:** labels connect inputs to text, buttons use native controls, and status/progress elements expose meaningful state to assistive technology.
+
+## Project-based interview prompts
+
+1. **How is the skill match calculated?** Normalize aliases, compare unique entered skills with the selected role checklist, then divide matched by required skills.
+2. **How does the app remain useful when Firebase is unavailable?** It displays labeled sample jobs; matching, roadmap tracking, interview practice and chatbot rules are local.
+3. **How is roadmap progress kept separate by role?** The checked task indexes are stored under the selected role in browser localStorage, independently from skill matching.
+4. **Is the readiness percentage a hiring prediction?** No. It is a transparent checklist comparison and does not estimate hiring outcomes.
+5. **How does interview practice work without a backend?** It filters a local JavaScript question bank by role and difficulty, then stores understood-question progress locally.
+6. **How is the Gemini secret protected?** The browser calls the existing Firebase Function; the function reads the secret from Firebase Secret Manager.
 
 ## Technology stack
 

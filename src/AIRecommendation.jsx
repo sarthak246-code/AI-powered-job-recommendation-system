@@ -4,6 +4,24 @@ import { firebaseConfig } from "./firebase.config";
 
 const initialRole = "Frontend Developer";
 const initialSkills = "HTML, CSS, JavaScript, React";
+const roadmapProgressStorageKey = "career-dashboard-learning-progress";
+
+function loadRoadmapProgress() {
+  try {
+    const storedProgress = localStorage.getItem(roadmapProgressStorageKey);
+    if (!storedProgress) return {};
+
+    const parsedProgress = JSON.parse(storedProgress);
+    if (!parsedProgress || typeof parsedProgress !== "object" || Array.isArray(parsedProgress)) {
+      throw new Error("Saved learning progress has an invalid format.");
+    }
+
+    return parsedProgress;
+  } catch (error) {
+    console.warn("Unable to load saved learning progress:", error);
+    return {};
+  }
+}
 
 function getRecommendationEndpoint() {
   const configuredEndpoint = import.meta.env.VITE_RECOMMENDATIONS_URL?.trim();
@@ -48,8 +66,54 @@ function AIRecommendation() {
     "Skill matching runs locally. Gemini will be used only after a successful response from the secure Firebase Function."
   );
   const [formError, setFormError] = useState("");
+  const [roadmapProgress, setRoadmapProgress] = useState(loadRoadmapProgress);
+  const [roadmapStorageError, setRoadmapStorageError] = useState("");
 
   const analysis = analyzeSkills(skills, jobRole);
+  const roleRoadmapProgress = roadmapProgress[jobRole] || {};
+  const completedRoadmapTasks = analysis
+    ? analysis.roadmap.filter((_, index) => roleRoadmapProgress[index]).length
+    : 0;
+  const pendingRoadmapTasks = (analysis?.roadmap.length || 0) - completedRoadmapTasks;
+  const roadmapProgressPercentage = analysis?.roadmap.length
+    ? Math.round((completedRoadmapTasks / analysis.roadmap.length) * 100)
+    : 0;
+  let readinessStatus = "In progress";
+  if (analysis.missingSkills.length === 0) {
+    readinessStatus = "Checklist complete";
+  } else if (analysis.matchedSkills.length === 0) {
+    readinessStatus = "Getting started";
+  }
+
+  function saveRoadmapProgress(nextProgress) {
+    try {
+      localStorage.setItem(roadmapProgressStorageKey, JSON.stringify(nextProgress));
+      setRoadmapStorageError("");
+    } catch (error) {
+      console.error("Unable to save learning progress:", error);
+      setRoadmapStorageError("Learning progress could not be saved on this device.");
+    }
+  }
+
+  function handleRoadmapTaskChange(index, isCompleted) {
+    const nextProgress = {
+      ...roadmapProgress,
+      [jobRole]: {
+        ...roleRoadmapProgress,
+        [index]: isCompleted
+      }
+    };
+
+    setRoadmapProgress(nextProgress);
+    saveRoadmapProgress(nextProgress);
+  }
+
+  function resetRoadmapProgress() {
+    const nextProgress = { ...roadmapProgress };
+    delete nextProgress[jobRole];
+    setRoadmapProgress(nextProgress);
+    saveRoadmapProgress(nextProgress);
+  }
 
   function handleRoleChange(event) {
     const selectedRole = event.target.value;
@@ -289,6 +353,31 @@ function AIRecommendation() {
                 <span><strong>{analysis.missingSkills.length}</strong><small>To learn</small></span>
               </div>
             </div>
+            <section className="readiness-summary" aria-labelledby="readiness-summary-title">
+              <div className="readiness-summary-heading">
+                <h4 id="readiness-summary-title">Career readiness</h4>
+                <span
+                  className={`readiness-status ${
+                    readinessStatus === "Checklist complete" ? "readiness-status-complete" : ""
+                  }`}
+                >
+                  {readinessStatus}
+                </span>
+              </div>
+              <div className="readiness-summary-details">
+                <p>
+                  <span>Next skill to learn</span>
+                  <strong>{analysis.missingSkills[0] || "All checklist skills matched"}</strong>
+                </p>
+                <p>
+                  <span>Roadmap progress</span>
+                  <strong>{completedRoadmapTasks} of {analysis.roadmap.length} tasks</strong>
+                </p>
+              </div>
+              <p className="readiness-disclaimer">
+                Checklist-based preparation snapshot, not a hiring probability.
+              </p>
+            </section>
           </article>
 
           <article className="skills-card">
@@ -329,11 +418,50 @@ function AIRecommendation() {
                 <p>Practical steps for the role you selected.</p>
               </div>
             </div>
+            <div className="roadmap-progress">
+              <div className="roadmap-progress-heading">
+                <span>Learning progress</span>
+                <strong>{roadmapProgressPercentage}%</strong>
+              </div>
+              <progress
+                className="roadmap-progress-bar"
+                value={completedRoadmapTasks}
+                max={Math.max(analysis.roadmap.length, 1)}
+                aria-label={`${jobRole} learning roadmap progress`}
+                aria-valuetext={`${completedRoadmapTasks} of ${analysis.roadmap.length} tasks completed`}
+              />
+              <div className="roadmap-progress-counts" aria-live="polite">
+                <span>{completedRoadmapTasks} completed</span>
+                <span>{pendingRoadmapTasks} pending</span>
+              </div>
+              <button
+                className="button button-secondary roadmap-reset-button"
+                type="button"
+                onClick={resetRoadmapProgress}
+                disabled={completedRoadmapTasks === 0}
+              >
+                Reset learning progress
+              </button>
+              {roadmapStorageError && (
+                <p className="roadmap-storage-error" role="status">{roadmapStorageError}</p>
+              )}
+            </div>
             <ol className="roadmap-list">
               {analysis.roadmap.map((step, index) => (
                 <li key={`${jobRole}-${index}`}>
                   <span className="roadmap-number">{String(index + 1).padStart(2, "0")}</span>
-                  <span>{step}</span>
+                  <label className="roadmap-task">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(roleRoadmapProgress[index])}
+                      onChange={(event) =>
+                        handleRoadmapTaskChange(index, event.target.checked)
+                      }
+                    />
+                    <span className={roleRoadmapProgress[index] ? "roadmap-task-complete" : ""}>
+                      {step}
+                    </span>
+                  </label>
                 </li>
               ))}
             </ol>

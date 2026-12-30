@@ -3,6 +3,8 @@ import Navbar from "./components/Navbar";
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
 import JobCard from "./components/JobCard";
+import CareerAssistant from "./components/CareerAssistant";
+import InterviewPreparation from "./components/InterviewPreparation/InterviewPreparation";
 import jobData from "./JobDummyData";
 import AIRecommendation from "./AIRecommendation";
 import "./App.css";
@@ -125,6 +127,7 @@ function App() {
             "Firestore could not load job listings. Sample listings are shown instead."
           );
         }
+
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -181,6 +184,7 @@ function App() {
 
       <main className="page-content">
         <AIRecommendation />
+        <InterviewPreparation />
 
         <section className="jobs-section" id="jobs" aria-labelledby="jobs-title">
           <div className="section-heading jobs-heading">
@@ -254,6 +258,7 @@ function App() {
           View source on GitHub
         </a>
       </footer>
+      <CareerAssistant />
     </div>
   );
 }

@@ -823,6 +823,67 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
+.readiness-summary {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+
+.readiness-summary-heading,
+.readiness-summary-details p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.readiness-summary-heading h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.readiness-status {
+  padding: 4px 7px;
+  color: var(--blue-deep);
+  background: var(--surface-tint);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.readiness-status-complete {
+  color: #16835d;
+  background: var(--green-soft);
+}
+
+.readiness-summary-details {
+  display: grid;
+  gap: 6px;
+}
+
+.readiness-summary-details p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 9px;
+}
+
+.readiness-summary-details strong {
+  color: var(--text);
+  font-size: 9px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.readiness-disclaimer {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
 .skills-card {
   display: grid;
   gap: 15px;
@@ -880,6 +941,59 @@ textarea:focus-visible {
   font-weight: 800;
 }
 
+.roadmap-progress {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 15px;
+  padding: 11px 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.roadmap-progress-heading,
+.roadmap-progress-counts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.roadmap-progress-heading {
+  color: var(--text);
+  font-size: 10px;
+}
+
+.roadmap-progress-heading strong {
+  color: var(--green);
+  font-size: 12px;
+}
+
+.roadmap-progress-bar {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--green);
+}
+
+.roadmap-progress-counts {
+  color: var(--text-soft);
+  font-size: 9px;
+}
+
+.roadmap-reset-button {
+  justify-self: start;
+  min-height: 30px;
+  padding: 6px 9px;
+  font-size: 9px;
+}
+
+.roadmap-storage-error {
+  margin: 0;
+  color: #a53d38;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
 .roadmap-list {
   margin: 0 0 0 15px;
   padding: 0;
@@ -897,6 +1011,28 @@ textarea:focus-visible {
   border-left: 1px solid #dadcf4;
   font-size: 10px;
   line-height: 1.5;
+}
+
+.roadmap-task {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.roadmap-task input {
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.roadmap-task-complete {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--green);
 }
 
 .roadmap-list li:last-child {
@@ -1533,13 +1669,12 @@ textarea:focus-visible {
   .search-reset { grid-column: span 2; }
 
   .jobs-heading {
-    align-items: end;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
-  .listing-count {
-    padding-top: 8px;
-    white-space: nowrap;
-  }
+  .listing-count { white-space: nowrap; }
 
   .job-card {
     padding: 15px;
@@ -1554,7 +1689,9 @@ textarea:focus-visible {
   }
 
   .recommendation-header {
+    flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
   }
 
   .print-button {
@@ -1658,5 +1795,302 @@ textarea:focus-visible {
   .recommendation-text {
     color: #263248 !important;
     background: #f8f9fd !important;
+  }
+}
+
+.career-assistant {
+  --chat-shadow: 0 18px 55px #18264a2b;
+  position: fixed;
+  z-index: 20;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  color: var(--text);
+}
+
+.career-chat-launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 0 19px;
+  color: #fff;
+  background: linear-gradient(135deg, #536ce9, #7658d9);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--chat-shadow);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.career-chat-launcher:hover {
+  filter: brightness(1.06);
+}
+
+.career-chat-launcher svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.career-chat-panel {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  width: min(390px, calc(100vw - 32px));
+  height: min(620px, calc(100vh - 112px));
+  height: min(620px, calc(100dvh - 112px));
+  min-height: 300px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--chat-shadow);
+}
+
+.career-chat-panel[hidden],
+.career-chat-launcher[hidden] {
+  display: none;
+}
+
+.career-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  color: #fff;
+  background: linear-gradient(120deg, #4058d9, #7658d9);
+}
+
+.career-chat-brand,
+.career-chat-header-actions {
+  display: flex;
+  align-items: center;
+}
+
+.career-chat-brand {
+  min-width: 0;
+  gap: 10px;
+}
+
+.career-chat-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #fff;
+  background: #ffffff24;
+  border: 1px solid #ffffff50;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.career-chat-brand h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.career-chat-brand p {
+  margin: 3px 0 0;
+  color: #e6eaff;
+  font-size: 11px;
+}
+
+.career-chat-header-actions {
+  gap: 5px;
+}
+
+.career-chat-icon-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.career-chat-icon-button:hover {
+  background: #ffffff20;
+}
+
+.career-chat-icon-button svg,
+.career-chat-send svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.career-chat-disclaimer {
+  margin: 0;
+  padding: 9px 16px;
+  color: var(--text-soft);
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.career-chat-suggestions {
+  display: flex;
+  gap: 7px;
+  padding: 11px 14px 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.career-chat-suggestions button {
+  flex: 0 0 auto;
+  max-width: 230px;
+  padding: 7px 10px;
+  color: var(--blue-deep);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 11px;
+  text-align: left;
+}
+
+.career-chat-suggestions button:hover:not(:disabled) {
+  background: var(--surface-tint);
+}
+
+.career-chat-suggestions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.career-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+}
+
+.career-chat-message {
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.career-chat-message p {
+  margin: 0;
+}
+
+.career-chat-message-assistant {
+  align-self: flex-start;
+  color: var(--text);
+  background: var(--surface-tint);
+  border-bottom-left-radius: 5px;
+}
+
+.career-chat-message-user {
+  align-self: flex-end;
+  color: #fff;
+  background: #536ce9;
+  border-bottom-right-radius: 5px;
+}
+
+.career-chat-typing {
+  align-self: flex-start;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.career-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.career-chat-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.career-chat-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.career-chat-send {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #fff;
+  background: var(--blue);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.career-chat-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.career-chat-send svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 520px) {
+  .career-assistant {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .career-chat-panel {
+    width: calc(100vw - 24px);
+    height: min(600px, calc(100vh - 96px));
+    height: min(600px, calc(100dvh - 96px));
+    min-height: 280px;
+  }
+}
+
+@media (max-height: 440px) {
+  .career-chat-panel {
+    height: calc(100vh - 88px);
+    height: calc(100dvh - 88px);
+    min-height: 240px;
+  }
+}
+
+@media print {
+  .career-assistant {
+    display: none !important;
   }
 }
